@@ -4,3 +4,4 @@ dist/
 *.log 
 .env 
 .gitignoretoken github.txt 
+token github.txt 
