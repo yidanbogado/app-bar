@@ -6,14 +6,15 @@ import { Input } from "./components/ui/input";
 export default function App() {
   // Rol y usuario
   const [role, setRole] = useState("mesero");
-  const [meseroActual, setMeseroActual] = useState("Mesero 1");
+  const [meseroActual, setMeseroActual] = useState("");
+  const [meseroActualIngresado, setMeseroActualIngresado] = useState(false);
+  const [nombreMesero, setNombreMesero] = useState("");
 
-  // Menú y pedidos (cargados desde LocalStorage si existen)
+  // Menú y pedidos
   const [menu, setMenu] = useState(() => {
     const guardado = localStorage.getItem("menu");
     return guardado ? JSON.parse(guardado) : [];
   });
-
   const [pedidos, setPedidos] = useState(() => {
     const guardado = localStorage.getItem("pedidos");
     return guardado ? JSON.parse(guardado) : [];
@@ -39,10 +40,14 @@ export default function App() {
 
   // --- FUNCIONES ---
   const agregarAlMenu = () => {
-    if (nuevoPlato) {
+    if (nuevoPlato.trim()) {
       setMenu([...menu, { id: Date.now(), name: nuevoPlato, tipo: nuevoTipo }]);
       setNuevoPlato("");
     }
+  };
+
+  const eliminarDelMenu = (id) => {
+    setMenu(menu.filter((plato) => plato.id !== id));
   };
 
   const agregarAlCarrito = (plato) => {
@@ -112,96 +117,45 @@ export default function App() {
         <label className="font-semibold">Rol:</label>
         <select
           value={role}
-          onChange={(e) => setRole(e.target.value)}
+          onChange={(e) => {
+            setRole(e.target.value);
+            if (e.target.value === "mesero") {
+              setMeseroActual("");
+              setMeseroActualIngresado(false);
+              setNombreMesero("");
+            }
+          }}
           className="border p-1 rounded"
         >
           <option value="mesero">Mesero</option>
           <option value="encargado">Encargado/Cocina</option>
         </select>
-
-        {role === "mesero" && (
-          <>
-            <label className="font-semibold">Usuario:</label>
-            <select
-              value={meseroActual}
-              onChange={(e) => setMeseroActual(e.target.value)}
-              className="border p-1 rounded"
-            >
-              <option>Mesero 1</option>
-              <option>Mesero 2</option>
-              <option>Mesero 3</option>
-            </select>
-          </>
-        )}
       </div>
 
-      {/* Encargado/Cocina */}
-      {role === "encargado" && (
-        <div>
-          <div className="mb-4">
-            <button
-              className={`px-3 py-1 rounded-l border ${
-                tabEncargado === "activos" ? "bg-blue-600 text-white" : "bg-gray-200"
-              }`}
-              onClick={() => setTabEncargado("activos")}
-            >
-              Pedidos Activos
-            </button>
-            <button
-              className={`px-3 py-1 rounded-r border ${
-                tabEncargado === "historial" ? "bg-blue-600 text-white" : "bg-gray-200"
-              }`}
-              onClick={() => setTabEncargado("historial")}
-            >
-              Historial
-            </button>
-          </div>
-
-          {tabEncargado === "activos" &&
-            pedidosActivosEncargado.map((p) => (
-              <Card key={p.id} tipo={p.tipo} estado={p.estado}>
-                <CardContent>
-                  Mesa {p.mesa} - {p.tipo} - {p.item} x{p.cantidad} (Mesero: {p.mesero})
-                  <Button className="ml-2" onClick={() => despacharPedido(p.id)}>
-                    Despacho
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-
-          {tabEncargado === "historial" &&
-            pedidosHistorialEncargado.map((p) => (
-              <Card key={p.id} tipo={p.tipo} estado={p.estado}>
-                <CardContent style={{ backgroundColor: "#f3f4f6", fontStyle: "italic" }}>
-                  Mesa {p.mesa} - {p.tipo} - {p.item} x{p.cantidad} (Mesero: {p.mesero})
-                </CardContent>
-              </Card>
-            ))}
-
-          <div className="mt-6">
-            <h2 className="text-xl font-semibold mb-2">Agregar Plato al Menú</h2>
-            <div className="flex gap-2 mb-4">
-              <Input
-                value={nuevoPlato}
-                onChange={(e) => setNuevoPlato(e.target.value)}
-                placeholder="Nombre del plato"
-              />
-              <select
-                className="border p-2 rounded"
-                value={nuevoTipo}
-                onChange={(e) => setNuevoTipo(e.target.value)}
-              >
-                <option value="PRIMER PLATO">PRIMER PLATO</option>
-                <option value="SEGUNDO PLATO">SEGUNDO PLATO</option>
-              </select>
-              <Button onClick={agregarAlMenu}>Agregar</Button>
-            </div>
-          </div>
+      {/* MESERO */}
+      {role === "mesero" && !meseroActualIngresado && (
+        <div className="mb-4">
+          <Input
+            value={nombreMesero}
+            onChange={(e) => setNombreMesero(e.target.value)}
+            placeholder="Ingrese su nombre"
+          />
+          <Button
+            onClick={() => {
+              if (nombreMesero.trim() !== "") {
+                setMeseroActual(nombreMesero);
+                setMeseroActualIngresado(true);
+              } else {
+                alert("Ingrese un nombre válido");
+              }
+            }}
+          >
+            Continuar
+          </Button>
         </div>
       )}
 
-      {/* Mesero */}
-      {role === "mesero" && (
+      {role === "mesero" && meseroActualIngresado && (
         <div>
           {/* Pestañas */}
           <div className="mb-4 flex gap-1 flex-wrap">
@@ -328,7 +282,81 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* ENCARGADO / COCINA */}
+      {role === "encargado" && (
+        <div>
+          <div className="mb-4">
+            <button
+              className={`px-3 py-1 rounded-l border ${
+                tabEncargado === "activos" ? "bg-blue-600 text-white" : "bg-gray-200"
+              }`}
+              onClick={() => setTabEncargado("activos")}
+            >
+              Pedidos Activos
+            </button>
+            <button
+              className={`px-3 py-1 rounded-r border ${
+                tabEncargado === "historial" ? "bg-blue-600 text-white" : "bg-gray-200"
+              }`}
+              onClick={() => setTabEncargado("historial")}
+            >
+              Historial
+            </button>
+          </div>
+
+          {tabEncargado === "activos" &&
+            pedidosActivosEncargado.map((p) => (
+              <Card key={p.id} tipo={p.tipo} estado={p.estado}>
+                <CardContent>
+                  Mesa {p.mesa} - {p.tipo} - {p.item} x{p.cantidad} (Mesero: {p.mesero})
+                  <Button className="ml-2" onClick={() => despacharPedido(p.id)}>
+                    Despacho
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+
+          {tabEncargado === "historial" &&
+            pedidosHistorialEncargado.map((p) => (
+              <Card key={p.id} tipo={p.tipo} estado={p.estado}>
+                <CardContent style={{ backgroundColor: "#f3f4f6", fontStyle: "italic" }}>
+                  Mesa {p.mesa} - {p.tipo} - {p.item} x{p.cantidad} (Mesero: {p.mesero})
+                </CardContent>
+              </Card>
+            ))}
+
+          {/* Agregar y eliminar platos */}
+          <div className="mt-6">
+            <h2 className="text-xl font-semibold mb-2">Agregar o eliminar Plato del Menú</h2>
+            <div className="flex gap-2 mb-4">
+              <Input
+                value={nuevoPlato}
+                onChange={(e) => setNuevoPlato(e.target.value)}
+                placeholder="Nombre del plato"
+              />
+              <select
+                className="border p-2 rounded"
+                value={nuevoTipo}
+                onChange={(e) => setNuevoTipo(e.target.value)}
+              >
+                <option value="PRIMER PLATO">PRIMER PLATO</option>
+                <option value="SEGUNDO PLATO">SEGUNDO PLATO</option>
+              </select>
+              <Button onClick={agregarAlMenu}>Agregar</Button>
+            </div>
+
+            {menu.map((item) => (
+              <Card key={item.id} tipo={item.tipo}>
+                <CardContent className="flex justify-between items-center">
+                  <span>{item.name}</span>
+                  <Button onClick={() => eliminarDelMenu(item.id)}>Eliminar</Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-
